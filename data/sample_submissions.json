@@ -1,0 +1,62 @@
+[
+  {
+    "student_id": "STU-101",
+    "course_name": "Python Programming Basics",
+    "module_name": "Loops, Functions, and File Handling",
+    "expected_minutes": 180,
+    "actual_minutes": 165,
+    "score_percent": 88,
+    "rapid_burst_count": 0,
+    "submitted_at": "2026-11-20T14:20:00"
+  },
+  {
+    "student_id": "STU-102",
+    "course_name": "Python Programming Basics",
+    "module_name": "Loops, Functions, and File Handling",
+    "expected_minutes": 180,
+    "actual_minutes": 14,
+    "score_percent": 98,
+    "rapid_burst_count": 5,
+    "submitted_at": "2026-11-20T23:41:00"
+  },
+  {
+    "student_id": "STU-103",
+    "course_name": "Python Programming Basics",
+    "module_name": "Loops, Functions, and File Handling",
+    "expected_minutes": 180,
+    "actual_minutes": 75,
+    "score_percent": 94,
+    "rapid_burst_count": 1,
+    "submitted_at": "2026-11-21T10:05:00"
+  },
+  {
+    "student_id": "STU-104",
+    "course_name": "Web Development with Flask",
+    "module_name": "Routing, Templates, and REST APIs",
+    "expected_minutes": 240,
+    "actual_minutes": 215,
+    "score_percent": 82,
+    "rapid_burst_count": 0,
+    "submitted_at": "2026-11-22T16:30:00"
+  },
+  {
+    "student_id": "STU-105",
+    "course_name": "Web Development with Flask",
+    "module_name": "Routing, Templates, and REST APIs",
+    "expected_minutes": 240,
+    "actual_minutes": 19,
+    "score_percent": 100,
+    "rapid_burst_count": 6,
+    "submitted_at": "2026-11-23T01:12:00"
+  },
+  {
+    "student_id": "STU-106",
+    "course_name": "Web Development with Flask",
+    "module_name": "Routing, Templates, and REST APIs",
+    "expected_minutes": 240,
+    "actual_minutes": 35,
+    "score_percent": 42,
+    "rapid_burst_count": 3,
+    "submitted_at": "2026-11-23T18:50:00"
+  }
+]

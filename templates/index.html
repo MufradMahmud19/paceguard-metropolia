@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">Total Submissions</span>
+        <strong class="stat-value">{{ stats.total }}</strong>
+    </div>
+    <div class="stat-card stat-high">
+        <span class="stat-label">High Anomaly</span>
+        <strong class="stat-value">{{ stats.high }}</strong>
+    </div>
+    <div class="stat-card stat-medium">
+        <span class="stat-label">Needs Review</span>
+        <strong class="stat-value">{{ stats.medium }}</strong>
+    </div>
+    <div class="stat-card stat-normal">
+        <span class="stat-label">Normal Pace</span>
+        <strong class="stat-value">{{ stats.normal }}</strong>
+    </div>
+</section>
+
+{% if selected_record and ai_review %}
+<section class="card review-panel" id="review-panel">
+    <div class="review-header">
+        <div>
+            <span class="eyebrow">AI Teacher Review Assistant</span>
+            <h2>{{ selected_record.student_id }} &mdash; {{ selected_record.course_name }}</h2>
+            <p class="subtitle">
+                Module: {{ selected_record.module_name }} |
+                Completed in <strong>{{ selected_record.actual_minutes | int }} min</strong>
+                (expected {{ selected_record.expected_minutes | int }} min, {{ selected_record.speed_multiplier }}x speed) |
+                Score: <strong>{{ selected_record.score_percent | int }}%</strong>
+            </p>
+        </div>
+        <div class="review-score-box">
+            <span class="badge {{ selected_record.badge_class }}">{{ selected_record.risk_level }}</span>
+            <div class="score-number">{{ selected_record.anomaly_score }}<span>/100</span></div>
+        </div>
+    </div>
+
+    <div class="review-grid">
+        <div class="review-block">
+            <h3>Detected Pacing Signals</h3>
+            <p class="pattern-tag">Pattern: <strong>{{ selected_record.pattern_type }}</strong></p>
+            <ul class="signal-list">
+                {% for signal in selected_record.signals %}
+                    <li>{{ signal }}</li>
+                {% endfor %}
+            </ul>
+            {% if selected_record.cohort_avg_minutes is not none %}
+                <p class="cohort-note">
+                    Course cohort average: <strong>{{ selected_record.cohort_avg_minutes }} min</strong>
+                    {% if selected_record.z_score is not none %}
+                        (Z-score: <strong>{{ selected_record.z_score }}</strong>)
+                    {% endif %}
+                </p>
+            {% endif %}
+        </div>
+
+        <div class="review-block">
+            <h3>Fair Interpretation &amp; Next Step</h3>
+            <p class="ai-summary">{{ ai_review.summary }}</p>
+            <div class="action-box">
+                <strong>Recommended Action:</strong> {{ ai_review.recommended_action }}
+            </div>
+            <p class="engine-note">Generated via: <code>{{ ai_review.mode }}</code></p>
+        </div>
+    </div>
+
+    <div class="questions-box">
+        <div class="questions-header">
+            <h3>2-Minute Comprehension Check Questions</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-questions-btn">
+                Copy Questions
+            </button>
+        </div>
+        <ol class="questions-list" id="verification-questions">
+            {% for question in ai_review.verification_questions %}
+                <li>{{ question }}</li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>
+{% endif %}
+
+<section class="workspace-grid">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2>Course Completion Log</h2>
+                <p class="subtitle">Sorted by anomaly score. Click Review to generate fair guidance and follow-up questions.</p>
+            </div>
+            <form action="{{ url_for('reset_data') }}" method="POST">
+                <button type="submit" class="btn btn-secondary btn-sm">Reset Sample Data</button>
+            </form>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Course &amp; Module</th>
+                        <th>Time (Act / Exp)</th>
+                        <th>Score</th>
+                        <th>Bursts</th>
+                        <th>Anomaly</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in submissions %}
+                    <tr class="{{ 'row-selected' if selected_record and selected_record.student_id == item.student_id else '' }}">
+                        <td><strong>{{ item.student_id }}</strong></td>
+                        <td>
+                            <div class="course-title">{{ item.course_name }}</div>
+                            <div class="module-title">{{ item.module_name }}</div>
+                        </td>
+                        <td>
+                            {{ item.actual_minutes | int }}m / {{ item.expected_minutes | int }}m
+                            <div class="tiny-meta">{{ item.speed_multiplier }}x speed</div>
+                        </td>
+                        <td>{{ item.score_percent | int }}%</td>
+                        <td>{{ item.rapid_burst_count }}</td>
+                        <td><strong>{{ item.anomaly_score }}/100</strong></td>
+                        <td><span class="badge {{ item.badge_class }}">{{ item.risk_level }}</span></td>
+                        <td>
+                            <a class="btn btn-primary btn-sm" href="{{ url_for('index', review=item.student_id) }}#review-panel">
+                                Review
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <aside class="card">
+        <div class="card-header">
+            <div>
+                <h2>Analyze New Submission</h2>
+                <p class="subtitle">Test any student timestamp record manually.</p>
+            </div>
+        </div>
+
+        <div class="preset-bar">
+            <button type="button" class="btn btn-secondary btn-sm" id="fill-suspicious-btn">Fill Fast Anomaly</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="fill-normal-btn">Fill Normal Pace</button>
+        </div>
+
+        <form action="{{ url_for('submit_record') }}" method="POST" class="submission-form">
+            <label>
+                Anonymized Student ID
+                <input type="text" name="student_id" id="student_id" placeholder="e.g. STU-107">
+            </label>
+
+            <label>
+                Course Name *
+                <input type="text" name="course_name" id="course_name" required placeholder="e.g. Web Development with Flask">
+            </label>
+
+            <label>
+                Module Name *
+                <input type="text" name="module_name" id="module_name" required placeholder="e.g. Routing, Templates, and REST APIs">
+            </label>
+
+            <div class="form-row">
+                <label>
+                    Expected Minutes *
+                    <input type="number" name="expected_minutes" id="expected_minutes" min="1" step="1" required placeholder="180">
+                </label>
+                <label>
+                    Actual Minutes *
+                    <input type="number" name="actual_minutes" id="actual_minutes" min="1" step="1" required placeholder="15">
+                </label>
+            </div>
+
+            <div class="form-row">
+                <label>
+                    Score (%) *
+                    <input type="number" name="score_percent" id="score_percent" min="0" max="100" step="1" required placeholder="96">
+                </label>
+                <label>
+                    Rapid Bursts *
+                    <input type="number" name="rapid_burst_count" id="rapid_burst_count" min="0" step="1" required value="0">
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Analyze &amp; Generate AI Review</button>
+        </form>
+    </aside>
+</section>
+{% endblock %}
